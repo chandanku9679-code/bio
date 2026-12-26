@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mera Dashboard</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 480px; padding: 18px; font-family: system-ui, sans-serif; background: #f4f3f8; color: #1c1c1e; }
+  input, button { font: inherit; width: 100%; padding: 12px; border-radius: 10px; margin-top: 10px; border: 1px solid #ccc; }
+  button { background: #4b2aad; color: #fff; border: 0; }
+  .stats { display: flex; gap: 10px; }
+  .stat { flex: 1; background: #fff; border-radius: 14px; padding: 14px; }
+  .stat b { font-size: 2rem; display: block; }
+  ul { list-style: none; padding: 0; }
+  li { background: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  li span { color: #666; font-size: .9rem; }
+  #error { color: #b00020; overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Dashboard</h1>
+<form id="login">
+  <input id="email" type="email" placeholder="Email" required autocomplete="username">
+  <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
+  <button>Login</button>
+</form>
+<p id="error" role="alert"></p>
+
+<section id="dash" hidden>
+  <div class="stats">
+    <div class="stat">Visits<b id="visitCount">0</b></div>
+    <div class="stat">Usernames<b id="nameCount">0</b></div>
+  </div>
+  <h2>Usernames (latest 100)</h2>
+  <ul id="names"></ul>
+  <h2>Haal ki visits (latest 30)</h2>
+  <ul id="visits"></ul>
+  <button id="logout">Logout</button>
+</section>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, getCountFromServer } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+
+const $ = (id) => document.getElementById(id);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let stops = [];
+
+const when = (ts) => ts ? ts.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }) : "abhi";
+
+function row(left, right) {
+  const li = document.createElement("li");
+  const b = document.createElement("strong");
+  const s = document.createElement("span");
+  b.textContent = left;   // textContent: visitor ka likha code kabhi run nahi hoga
+  s.textContent = right;
+  li.append(b, s);
+  return li;
+}
+
+function watch(name, max, countId, toRow) {
+  const col = collection(db, name);
+  return onSnapshot(query(col, orderBy("at", "desc"), limit(max)), async (snap) => {
+    $(name).replaceChildren(...snap.docs.map((d) => toRow(d.data())));
+    const total = await getCountFromServer(col);
+    $(countId).textContent = total.data().count;
+  }, (err) => {
+    console.error(err);
+    $("error").textContent = err.code === "permission-denied"
+      ? "Permission nahi hai. Firestore rules mein ye UID daalo: " + auth.currentUser?.uid
+      : "Data load nahi hua: " + err.message;
+  });
+}
+
+onAuthStateChanged(auth, (user) => {
+  stops.forEach((stop) => stop());
+  stops = [];
+  $("login").hidden = !!user;
+  $("dash").hidden = !user;
+  $("error").textContent = "";
+  if (!user) return;
+  stops = [
+    watch("names", 100, "nameCount", (d) => row("@" + d.username, when(d.at))),
+    watch("visits", 30, "visitCount", (d) => row("Visit", when(d.at))),
+  ];
+});
+
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("error").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+    $("password").value = "";
+  } catch (err) {
+    console.error(err);
+    $("error").textContent = "Login nahi hua. Email/password check karo.";
+  }
+});
+$("logout").addEventListener("click", () => signOut(auth));
+</script>
+</body>
+</html>

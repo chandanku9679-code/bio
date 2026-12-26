@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         font-family: system-ui, sans-serif; background: linear-gradient(160deg, #4b2aad, #c2367a); }
+  main { width: 100%; max-width: 380px; background: #fff; color: #1c1c1e; border-radius: 20px; padding: 28px 22px; text-align: center; }
+  h1 { margin: 0 0 8px; }
+  input, button, a.link { width: 100%; display: block; font: inherit; border-radius: 12px; padding: 13px; margin-top: 12px; }
+  input { border: 1px solid #ccc; }
+  button { border: 0; background: #4b2aad; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .6; }
+  a.link { border: 1px solid #4b2aad; color: #4b2aad; text-decoration: none; }
+  small { display: block; margin-top: 14px; color: #666; }
+  #status { margin: 10px 0 0; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p id="message"></p>
+  <form id="form" novalidate>
+    <input id="username" placeholder="@username" maxlength="31" autocapitalize="none" autocorrect="off" aria-label="Instagram username">
+    <button id="send">Bhejo</button>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="links"></div>
+  <small>Is page par har visit ka time record hota hai. "Bhejo" dabane par aapka username aur time page ke owner ko dikhega. Password kabhi mat likhna.</small>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig, page } from "./config.js";
+
+const $ = (id) => document.getElementById(id);
+$("title").textContent = page.title;
+$("message").textContent = page.message;
+for (const l of page.links) {
+  const a = document.createElement("a");
+  a.className = "link";
+  a.href = l.url;
+  a.textContent = l.text;
+  $("links").append(a);
+}
+
+const db = getFirestore(initializeApp(firebaseConfig));
+
+// Har baar page khulne par ek visit (sirf time)
+addDoc(collection(db, "visits"), { at: serverTimestamp() }).catch(console.error);
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = $("username").value.trim().replace(/^@/, "");
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) {
+    $("status").textContent = "Sahi username likho (letters, numbers, . _)";
+    return;
+  }
+  $("send").disabled = true;
+  $("status").textContent = "Bhej rahe hain…";
+  try {
+    await addDoc(collection(db, "names"), { username, at: serverTimestamp() });
+    $("status").textContent = "Mil gaya, thank you! 🎉";
+    $("username").value = "";
+  } catch (err) {
+    console.error(err);
+    $("status").textContent = "Nahi gaya, dobara try karo.";
+    $("send").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
