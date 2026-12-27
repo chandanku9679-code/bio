@@ -9,7 +9,7 @@ export const firebaseConfig = {
 // 2) Visitor ko kya dikhe (jo chaho badlo)
 export const page = {
   title: "Hey! 👋",
-  message: "Apna Instagram username likho (marzi ho toh).",
+  message: "Apna Instagram username yahan likhein aur aage badhein.",
   // Apne links aise jodo: { text: "Mera YouTube", url: "https://..." },
   links: [],
 };
