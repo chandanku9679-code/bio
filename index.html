@@ -15,43 +15,68 @@
   button { border: 0; background: #4b2aad; color: #fff; font-weight: 600; }
   button:disabled { opacity: .6; }
   a.link { border: 1px solid #4b2aad; color: #4b2aad; text-decoration: none; }
-  small { display: none; margin-top: 14px; color: #666; }
   #status { margin: 10px 0 0; min-height: 1.2em; }
+  [hidden] { display: none !important; }
+
+  /* Doosra screen (Continue ke baad) */
+  #screen2 { text-align: center; }
+  #screen2 .promo { background: linear-gradient(160deg, #4b2aad, #6a3fd6); color: #fff;
+    border-radius: 16px; padding: 22px 18px; margin: -28px -22px 20px; }
+  #screen2 .promo p { margin: 0 0 6px; font-weight: 700; font-size: 1.3rem; }
+  #screen2 .promo h2 { margin: 0; font-size: 1.5rem; }
+  #message2 { font-weight: 800; font-size: 1.4rem; margin: 10px 0 18px; white-space: pre-line; }
+  #screen2 a.link { border: 0; background: #4b2aad; color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <h1 id="title"></h1>
-  <p id="message"></p>
-  <form id="form" novalidate>
-    <input id="username" placeholder="@username" maxlength="31" autocapitalize="none" autocorrect="off" aria-label="Instagram username">
-    <button id="send">Continue</button>
-  </form>
-  <p id="status" role="status"></p>
-  <div id="links"></div>
-  <small>Is page par har visit ka time record hota hai. "Bhejo" dabane par aapka username aur time page ke owner ko dikhega. Password kabhi mat likhna.</small>
+  <div id="screen1">
+    <h1 id="title"></h1>
+    <p id="message"></p>
+    <form id="form" novalidate>
+      <input id="username" placeholder="@username" maxlength="31" autocapitalize="none" autocorrect="off" aria-label="Instagram username">
+      <button id="send">Continue</button>
+    </form>
+    <p id="status" role="status"></p>
+  </div>
+  <div id="screen2" hidden>
+    <div class="promo">
+      <p id="eyebrow2"></p>
+      <h2 id="title2"></h2>
+    </div>
+    <p id="message2"></p>
+    <div id="links"></div>
+  </div>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import { firebaseConfig, page } from "./config.js";
+import { firebaseConfig, page, after } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
 $("title").textContent = page.title;
 $("message").textContent = page.message;
-for (const l of page.links) {
-  const a = document.createElement("a");
-  a.className = "link";
-  a.href = l.url;
-  a.textContent = l.text;
-  $("links").append(a);
-}
 
 const db = getFirestore(initializeApp(firebaseConfig));
 
 // Har baar page khulne par ek visit (sirf time)
 addDoc(collection(db, "visits"), { at: serverTimestamp() }).catch(console.error);
+
+function showScreen2() {
+  $("eyebrow2").textContent = after.eyebrow;
+  $("title2").textContent = after.title;
+  $("message2").textContent = after.message;
+  for (const l of after.links) {
+    const a = document.createElement("a");
+    a.className = "link";
+    a.href = l.url;
+    a.textContent = l.text;
+    $("links").append(a);
+  }
+  $("screen1").hidden = true;
+  $("screen2").hidden = false;
+}
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -64,8 +89,7 @@ $("form").addEventListener("submit", async (e) => {
   $("status").textContent = "Bhej rahe hain…";
   try {
     await addDoc(collection(db, "names"), { username, at: serverTimestamp() });
-    $("status").textContent = "Mil gaya, thank you! 🎉";
-    $("username").value = "";
+    showScreen2();
   } catch (err) {
     console.error(err);
     $("status").textContent = "Nahi gaya, dobara try karo.";
