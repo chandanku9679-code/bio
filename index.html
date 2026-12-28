@@ -145,7 +145,7 @@ async function askAI(userText) {
     history.push({ role: "model", parts: [{ text: reply }] });
   } catch (err) {
     console.error(err);
-    thinking.textContent = "Abhi jawab nahi mil paaya. Dobara try karo.";
+    thinking.textContent = "ERROR: " + (err && err.message ? err.message : String(err));
     history.pop();
   }
 }
