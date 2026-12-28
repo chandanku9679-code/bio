@@ -22,9 +22,9 @@ export const after = {
 
 // 4) AI chat (Continue dabane ke baad)
 export const ai = {
-  // Google AI Studio se mila hua FREE API key yahan paste karo (PASTE_GEMINI_KEY_HERE ki jagah)
-  apiKey: "AQ.Ab8RN6L1Bl6DocJtzYg3O81DwuLw54jwZi_N8_Ye8DEEGZ202Q",
-  model: "gemini-2.0-flash",
+  // Cloudflare Worker ka URL yahan daalo (jaise: https://my-worker.tumhara-naam.workers.dev)
+  // API key ab is file mein NAHI hai — wo Cloudflare ke paas secret rehti hai.
+  workerUrl: "https://black-grass-fe12.prajapati-13ck.workers.dev",
   chatTitle: "Mujhse kuch bhi pucho 💬",
   firstMessage: "Hey! Poocho jo poochna hai 👇",
   // AI ko yahan batao usse kaisa jawab dena hai aur usko kya kya pata hai
