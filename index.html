@@ -25,7 +25,19 @@
   #screen2 .promo p { margin: 0 0 6px; font-weight: 700; font-size: 1.3rem; }
   #screen2 .promo h2 { margin: 0; font-size: 1.5rem; }
   #message2 { font-weight: 800; font-size: 1.4rem; margin: 10px 0 18px; white-space: pre-line; }
-  #screen2 a.link { border: 0; background: #4b2aad; color: #fff; font-weight: 600; }
+  #screen2 button#toChat { }
+
+  /* Teesra screen: AI chat */
+  #screen3 { text-align: left; }
+  #screen3 h2 { text-align: center; margin: 0 0 12px; }
+  #chatlog { height: 340px; overflow-y: auto; border: 1px solid #eee; border-radius: 12px;
+    padding: 10px; margin-bottom: 10px; background: #fafafa; }
+  .msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; margin: 6px 0; line-height: 1.35; white-space: pre-line; }
+  .msg.user { background: #4b2aad; color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+  .msg.ai { background: #ececec; color: #1c1c1e; margin-right: auto; border-bottom-left-radius: 2px; }
+  .chatrow { display: flex; gap: 8px; }
+  .chatrow input { margin-top: 0; }
+  .chatrow button { width: auto; margin-top: 0; padding: 13px 18px; }
 </style>
 </head>
 <body>
@@ -45,14 +57,22 @@
       <h2 id="title2"></h2>
     </div>
     <p id="message2"></p>
-    <div id="links"></div>
+    <button id="toChat"></button>
+  </div>
+  <div id="screen3" hidden>
+    <h2 id="chatTitle"></h2>
+    <div id="chatlog"></div>
+    <form id="chatForm" class="chatrow" novalidate>
+      <input id="chatInput" placeholder="Kuch bhi likho…" autocomplete="off" aria-label="Apna sawaal likho">
+      <button id="chatSend">➤</button>
+    </form>
   </div>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import { firebaseConfig, page, after } from "./config.js";
+import { firebaseConfig, page, after, ai } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
 $("title").textContent = page.title;
@@ -67,13 +87,7 @@ function showScreen2() {
   $("eyebrow2").textContent = after.eyebrow;
   $("title2").textContent = after.title;
   $("message2").textContent = after.message;
-  for (const l of after.links) {
-    const a = document.createElement("a");
-    a.className = "link";
-    a.href = l.url;
-    a.textContent = l.text;
-    $("links").append(a);
-  }
+  $("toChat").textContent = after.buttonText;
   $("screen1").hidden = true;
   $("screen2").hidden = false;
 }
@@ -95,6 +109,62 @@ $("form").addEventListener("submit", async (e) => {
     $("status").textContent = "Nahi gaya, dobara try karo.";
     $("send").disabled = false;
   }
+});
+
+// ---- AI chat (screen 3) ----
+const history = []; // Gemini ke "contents" ka format: { role, parts: [{text}] }
+
+function addBubble(text, who) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  $("chatlog").append(d);
+  $("chatlog").scrollTop = $("chatlog").scrollHeight;
+  return d;
+}
+
+async function askAI(userText) {
+  history.push({ role: "user", parts: [{ text: userText }] });
+  const thinking = addBubble("…", "ai");
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${ai.model}:generateContent?key=${ai.apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: ai.persona }] },
+          contents: history,
+        }),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || "AI se jawab nahi mila");
+    const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "Samajh nahi aaya, dobara poocho.";
+    thinking.textContent = reply;
+    history.push({ role: "model", parts: [{ text: reply }] });
+  } catch (err) {
+    console.error(err);
+    thinking.textContent = "Abhi jawab nahi mil paaya. Dobara try karo.";
+    history.pop();
+  }
+}
+
+$("toChat").addEventListener("click", () => {
+  $("chatTitle").textContent = ai.chatTitle;
+  $("screen2").hidden = true;
+  $("screen3").hidden = false;
+  if (ai.firstMessage) addBubble(ai.firstMessage, "ai");
+  $("chatInput").focus();
+});
+
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("chatInput").value.trim();
+  if (!text) return;
+  addBubble(text, "user");
+  $("chatInput").value = "";
+  askAI(text);
 });
 </script>
 </body>

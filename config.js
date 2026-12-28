@@ -17,8 +17,19 @@ export const after = {
   eyebrow: "WELCOME! 👋",       // chota upar wala text
   title: "Let's Get Started",  // uske neeche bada text
   message: "Want to know about\nmy GF?", // bada bold sawaal (naye line ke liye \n likho)
-  // Button/links aise jodo: { text: "Continue →", url: "https://..." }
-  links: [
-    { text: "Continue →", url: "#" },
-  ],
+  buttonText: "Continue →",    // button dabane par AI chat khulega
+};
+
+// 4) AI chat (Continue dabane ke baad)
+export const ai = {
+  // Google AI Studio se mila hua FREE API key yahan paste karo (PASTE_GEMINI_KEY_HERE ki jagah)
+  apiKey: "AQ.Ab8RN6Lzk43IzsvygwetALKxvTAKWSxDxBcvoztrgWxYBr0S5w",
+  model: "gemini-2.0-flash",
+  chatTitle: "Mujhse kuch bhi pucho 💬",
+  firstMessage: "Hey! Poocho jo poochna hai 👇",
+  // AI ko yahan batao usse kaisa jawab dena hai aur usko kya kya pata hai
+  persona:
+    "Tum ek dostana AI ho jo is bio page par visitors ke sawaalon ka jawab deta hai. " +
+    "Chhote, friendly Hinglish jawab do. Agar koi aisi cheez poochi jaye jo tumhe nahi pata, " +
+    "toh seedha mana kar do ki tumhe woh nahi pata.",
 };
